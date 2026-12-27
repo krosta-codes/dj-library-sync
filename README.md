@@ -2,7 +2,7 @@
 
 **Keeps Traktor 4 in sync with your rekordbox library, cues, grids, playlists and all, so you can prep in one app and play in the other.**
 
-[![License](https://img.shields.io/badge/license-Apache--2.0-black)](LICENSE) ![Platform](https://img.shields.io/badge/macOS-rekordbox%206%20%E2%86%92%20Traktor%204-black) [![Release](https://img.shields.io/github/v/release/krosta-codes/dj-library-sync)](https://github.com/krosta-codes/dj-library-sync/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-black)](LICENSE) ![Platform](https://img.shields.io/badge/macOS-rekordbox%205%20%7C%206%20%E2%86%92%20Traktor%204-black) [![Release](https://img.shields.io/github/v/release/krosta-codes/dj-library-sync)](https://github.com/krosta-codes/dj-library-sync/releases)
 
 ## Why this exists
 
@@ -10,8 +10,9 @@ I prep tracks in rekordbox and play out on Traktor. The usual route is an XML ex
 
 ## What it does
 
-- Copies tracks, metadata, ratings, keys, hot cues, memory cues, loops, beatgrids and the full playlist tree from rekordbox 6 into Traktor 4.
-- Reads a snapshot of `master.db` directly: no XML export, no GUI. **Never writes to rekordbox.**
+- Copies tracks, metadata, ratings, keys, hot cues, memory cues, loops, beatgrids and the full playlist tree from rekordbox into Traktor 4.
+- rekordbox 6: reads a snapshot of `master.db` directly, no export, no GUI. **Never writes to rekordbox.**
+- rekordbox 5: reads the collection you export as XML.
 - Runs in the background: syncs when rekordbox quits, and every 30 minutes as a fallback.
 - Keeps what Traktor already knows (waveforms, cover art, loudness, Traktor-only tracks and playlists).
 - Backs up `collection.nml` before every write and rolls back with one command.
@@ -21,7 +22,8 @@ I prep tracks in rekordbox and play out on Traktor. The usual route is an XML ex
 | You need | Why |
 |---|---|
 | macOS with Python 3 (`python3`) | runs the sync |
-| rekordbox 6 and Traktor 4, both on this Mac | the two libraries |
+| Traktor 4 on this Mac | the library that gets written |
+| rekordbox 6 on this Mac, or an XML export from rekordbox 5 | the library that gets read |
 
 ```bash
 git clone https://github.com/krosta-codes/dj-library-sync.git ~/Projects/apps/dj-library-sync
@@ -42,6 +44,32 @@ djsync update          # pull the latest version
 ```
 
 With the agent installed you never run it by hand.
+
+## rekordbox 5, or an export from another computer
+
+rekordbox 5 keeps its library in a format djsync cannot read, so you export it:
+
+1. In rekordbox: **File, Export Collection in xml format**. Always save to the same file.
+2. Try it: `djsync --dry-run --xml ~/Documents/rekordbox.xml`
+3. Make it permanent in `config.toml`, then run `install.sh` again so the agent watches that file:
+
+```toml
+[paths]
+rekordbox_xml = "~/Documents/rekordbox.xml"
+```
+
+Export again after each prep session, djsync picks up the new file. Set `rekordbox_xml` rather than using `--xml` for good: without it the next automatic run reads `master.db` again.
+
+Does the export come from another computer, for example a Windows PC? The music has to be on this Mac too. Tell djsync which folder is which:
+
+```toml
+[paths.map]
+"C:/Users/me/Music" = "~/Music"
+```
+
+If more than half of the files in the XML are not on this Mac, djsync writes nothing and shows one of the missing paths.
+
+The XML has no My Tags and only the release year, so those two do not come across. Tested with the XML of rekordbox 6.8.6. A rekordbox 5 export has not been tested yet.
 
 ## Updates
 
@@ -140,6 +168,7 @@ whose name matches a rekordbox playlist get replaced.
 
 ```
 djsync/rekordbox.py   read master.db and the ANLZ beatgrids
+djsync/rekordbox_xml.py  read an XML export
 djsync/traktor.py     parse, merge and write collection.nml
 djsync/cli.py         commands, safety guards, logging
 djsync/update.py      daily release check, djsync update
@@ -161,6 +190,8 @@ Everything runs on your Mac. The only network request is the daily update check 
 ```bash
 ~/Projects/apps/dj-library-sync/.venv/bin/python -m pyrekordbox download-key
 ```
+
+**"files in the XML are not on this Mac"**: the folders differ from the computer that made the export. Set `[paths.map]`, see above.
 
 **Nothing happens.** `djsync status` shows whether changes are pending and
 whether an app is blocking the run. Force one with `djsync --force`.

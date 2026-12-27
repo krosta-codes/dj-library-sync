@@ -2,7 +2,14 @@
 
 [paths]
 # rekordbox_db = "~/Library/Pioneer/rekordbox/master.db"
+# rekordbox 5, or an export from another computer: read this file instead of
+# master.db. In rekordbox: File, Export Collection in xml format.
+# rekordbox_xml = "~/Documents/rekordbox.xml"
 # traktor_nml  = "~/Documents/Native Instruments/Traktor 4.4.1/collection.nml"
+
+# Only for an XML from another computer: folder there = folder on this Mac.
+[paths.map]
+# "C:/Users/me/Music" = "~/Music"
 
 [sync]
 sync_cues      = true
