@@ -41,6 +41,11 @@ def find_traktor_collection() -> Path | None:
 @dataclass
 class Config:
     rekordbox_db: Path = HOME / "Library" / "Pioneer" / "rekordbox" / "master.db"
+    # rekordbox "Export Collection in xml format". When set, it is read instead
+    # of master.db. The only source for rekordbox 5.
+    rekordbox_xml: Path | None = None
+    # Folder in the XML -> folder on this Mac, for exports from another computer
+    path_map: dict = field(default_factory=dict)
     traktor_nml: Path | None = None
     volume: str = field(default_factory=boot_volume_name)
 
@@ -75,6 +80,11 @@ class Config:
     state_file: Path = ROOT / "state.json"
     log_file: Path = ROOT / "logs" / "djsync.log"
 
+    @property
+    def source(self) -> Path:
+        """The rekordbox file the sync reads."""
+        return self.rekordbox_xml or self.rekordbox_db
+
     @classmethod
     def load(cls, path: Path | None = None) -> "Config":
         cfg = cls()
@@ -84,11 +94,12 @@ class Config:
             with open(path, "rb") as fh:
                 data = tomllib.load(fh)
             cfg.playlist_renames = dict(data.get("playlists", {}).get("rename", {}))
+            cfg.path_map = dict(data.get("paths", {}).get("map", {}))
             for key, value in {**data.get("paths", {}), **data.get("sync", {})}.items():
                 if not hasattr(cfg, key):
                     continue
                 current = getattr(cfg, key)
                 setattr(cfg, key, Path(os.path.expanduser(value))
-                        if isinstance(current, Path) or (current is None and key.endswith(("_db", "_nml", "_dir", "_file")))
+                        if isinstance(current, Path) or (current is None and key.endswith(("_db", "_xml", "_nml", "_dir", "_file")))
                         else value)
         return cfg

@@ -1,4 +1,4 @@
-"""djsync: one-way rekordbox 6 to Traktor 4 library sync."""
+"""djsync: one-way rekordbox to Traktor 4 library sync."""
 from __future__ import annotations
 
 import argparse
@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .config import Config
 from .rekordbox import RekordboxSnapshot
+from .rekordbox_xml import RekordboxXmlExport
 from .traktor import SyncReport, TraktorCollection
 from . import update
 
@@ -64,8 +65,15 @@ def setup_logging(log_file: Path, verbose: bool) -> None:
 
 
 def fingerprint(cfg: Config) -> str:
-    """Cheap change detector: size and mtime of the rekordbox database files."""
+    """Cheap change detector: size and mtime of the rekordbox files."""
     digest = hashlib.sha256(f"mapping {MAPPING_VERSION}".encode())
+    if cfg.rekordbox_xml:
+        if cfg.rekordbox_xml.exists():
+            stat = cfg.rekordbox_xml.stat()
+            # The map belongs to it: a corrected path has to trigger a new sync.
+            digest.update(f"{cfg.rekordbox_xml}:{stat.st_size}:{stat.st_mtime_ns}:"
+                          f"{sorted(cfg.path_map.items())}".encode())
+        return digest.hexdigest()
     for suffix in ("", "-wal"):
         path = Path(str(cfg.rekordbox_db) + suffix)
         if path.exists():
@@ -85,8 +93,12 @@ def run_sync(args: argparse.Namespace, cfg: Config) -> int:
     if cfg.traktor_nml is None:
         log.error("No Traktor collection.nml found under ~/Documents/Native Instruments")
         return 2
-    if not cfg.rekordbox_db.exists():
-        log.error("rekordbox database not found at %s", cfg.rekordbox_db)
+    if not cfg.source.exists():
+        if cfg.rekordbox_xml:
+            log.error("rekordbox XML not found at %s", cfg.source)
+        else:
+            log.error("rekordbox database not found at %s. On rekordbox 5, export the "
+                      "collection as XML and set rekordbox_xml in config.toml.", cfg.source)
         return 2
 
     if traktor_running() and not args.force:
@@ -94,7 +106,8 @@ def run_sync(args: argparse.Namespace, cfg: Config) -> int:
         # write now would be silently thrown away.
         log.info("Traktor is running, skipping. Quit Traktor and sync again.")
         return 0
-    if rekordbox_running() and not args.force:
+    # An XML export is a finished file, rekordbox may stay open.
+    if not cfg.rekordbox_xml and rekordbox_running() and not args.force:
         log.info("rekordbox is running, skipping so we never read a half-written database.")
         return 0
 
@@ -106,12 +119,23 @@ def run_sync(args: argparse.Namespace, cfg: Config) -> int:
         return 0
 
     report = SyncReport()
-    log.info("Reading rekordbox library ...")
-    with RekordboxSnapshot(cfg.rekordbox_db) as snapshot:
+    log.info("Reading rekordbox library from %s ...", cfg.source)
+    library = RekordboxXmlExport(cfg.rekordbox_xml, cfg.path_map) if cfg.rekordbox_xml \
+        else RekordboxSnapshot(cfg.rekordbox_db)
+    with library as snapshot:
         tracks = snapshot.tracks(cfg.include_roots)
         playlists = snapshot.playlists(cfg.skip_playlists, cfg.skip_playlist_prefixes) \
             if cfg.sync_playlists else []
     log.info("  %d tracks, %d root playlist nodes", len(tracks), len(playlists))
+
+    if cfg.rekordbox_xml:
+        # Wrong paths would leave every playlist empty in Traktor, so stop first.
+        missing = [t.path for t in tracks if not t.path.exists()]
+        if not tracks or (len(missing) * 2 > len(tracks) and not args.force):
+            log.error("%d of %d files in the XML are not on this Mac%s. Nothing written. "
+                      "If the export comes from another computer, set [paths.map] in config.toml.",
+                      len(missing), len(tracks), f", for example {missing[0]}" if missing else "")
+            return 2
 
     collection = TraktorCollection(cfg.traktor_nml, cfg.volume)
     log.info("Traktor collection has %d entries before sync",
@@ -149,8 +173,8 @@ def run_sync(args: argparse.Namespace, cfg: Config) -> int:
 
 def run_status(cfg: Config) -> int:
     state = load_state(cfg.state_file)
-    print(f"rekordbox db   : {cfg.rekordbox_db} "
-          f"({'found' if cfg.rekordbox_db.exists() else 'MISSING'})")
+    print(f"rekordbox {'xml' if cfg.rekordbox_xml else 'db '}  : {cfg.source} "
+          f"({'found' if cfg.source.exists() else 'MISSING'})")
     print(f"Traktor nml    : {cfg.traktor_nml or 'NOT FOUND'}")
     print(f"Boot volume    : {cfg.volume}")
     print(f"rekordbox open : {rekordbox_running()}")
@@ -204,6 +228,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="report what would change, write nothing")
     parser.add_argument("--force", action="store_true",
                         help="sync even if unchanged or an app is open (unsafe with Traktor open)")
+    parser.add_argument("--xml", type=Path, metavar="FILE",
+                        help="read this rekordbox XML export instead of the configured source")
     parser.add_argument("--file", help="restore: a specific backup file")
     parser.add_argument("--config", type=Path, help="path to config.toml")
     parser.add_argument("--notify", action="store_true",
@@ -216,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
         return update.run_update()
 
     cfg = Config.load(args.config)
+    if args.xml:
+        cfg.rekordbox_xml = args.xml.expanduser().resolve()
     setup_logging(cfg.log_file, args.verbose)
 
     announce_update(args)
@@ -225,6 +253,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_restore(args, cfg)
     try:
         return run_sync(args, cfg)
+    except ValueError as exc:
+        log.error("Sync failed: %s", exc)
+        log.debug("details", exc_info=True)
+        return 1
     except Exception:
         log.exception("Sync failed")
         return 1

@@ -16,7 +16,7 @@
          exactly the moment we want to sync. -->
     <key>WatchPaths</key>
     <array>
-        <string>__HOME__/Library/Pioneer/rekordbox/master.db</string>
+        <string>__SOURCE__</string>
     </array>
 
     <!-- Fallback, in case the watch never fires (for example after a crash). -->
