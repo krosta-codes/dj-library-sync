@@ -2,7 +2,7 @@
 
 **Keeps Traktor 4 in sync with your rekordbox library, cues, grids, playlists and all, so you can prep in one app and play in the other.**
 
-[![License](https://img.shields.io/badge/license-Apache--2.0-black)](LICENSE) ![Platform](https://img.shields.io/badge/macOS-rekordbox%205%20%7C%206%20%E2%86%92%20Traktor%204-black) [![Release](https://img.shields.io/github/v/release/krosta-codes/dj-library-sync)](https://github.com/krosta-codes/dj-library-sync/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-black)](LICENSE) ![Platform](https://img.shields.io/badge/macOS-rekordbox%206%20or%20XML%20%E2%86%92%20Traktor%204-black) [![Release](https://img.shields.io/github/v/release/krosta-codes/dj-library-sync)](https://github.com/krosta-codes/dj-library-sync/releases)
 
 ## Why this exists
 
@@ -12,7 +12,7 @@ I prep tracks in rekordbox and play out on Traktor. The usual route is an XML ex
 
 - Copies tracks, metadata, ratings, keys, hot cues, memory cues, loops, beatgrids and the full playlist tree from rekordbox into Traktor 4.
 - rekordbox 6: reads a snapshot of `master.db` directly, no export, no GUI. **Never writes to rekordbox.**
-- rekordbox 5: reads the collection you export as XML.
+- rekordbox 5: reads the collection you export as XML. Not tested with a rekordbox 5 export yet, only with one from rekordbox 6.
 - Runs in the background: syncs when rekordbox quits, and every 30 minutes as a fallback.
 - Keeps what Traktor already knows (waveforms, cover art, loudness, Traktor-only tracks and playlists).
 - Backs up `collection.nml` before every write and rolls back with one command.
@@ -69,7 +69,7 @@ Does the export come from another computer, for example a Windows PC? The music 
 
 If more than half of the files in the XML are not on this Mac, djsync writes nothing and shows one of the missing paths.
 
-The XML has no My Tags and only the release year, so those two do not come across. Tested with the XML of rekordbox 6.8.6. A rekordbox 5 export has not been tested yet.
+The XML has no My Tags and only the release year, so those two do not come across. Tested with the XML of rekordbox 6.8.6. A rekordbox 5 export has not been tested yet: start with `--dry-run`, and if something looks wrong, open an issue.
 
 ## Updates
 
