@@ -44,3 +44,4 @@ One session in the main window, the files depend on each other. Never write to t
 - CP3 open: needs an XML exported by rekordbox 5.8.7 on the PC. Then push, VERSION 1.1.0, release, and remove the "not tested" line from the README.
 - Found on the way, not fixed: `rekordbox.py` `_cues` puts hot cues D-H one pad too far right, because `Kind` skips 4 (30 of 30 shared cues agree). 26 tracks in the library.
 - 2026-12-27: Mac runs rekordbox 6.8.8, `master.db` dry run unchanged. PC has 6.8.8 next to 5.8.7. CP3 still needs a rekordbox 5 export.
+- 2026-12-27: 1.0.1 released (hot cue pads, Traktor Pro 4 guard) and merged into the local `main` with the XML work. Live sync corrected 26 tracks. CP3 blocked: rekordbox 5.8.7 stops at startup on the PC ("Unexpected application error", twice).
