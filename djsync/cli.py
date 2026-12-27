@@ -18,6 +18,12 @@ from . import update
 
 log = logging.getLogger("djsync")
 
+# Raise it when a fix changes what is written, so an unchanged library syncs once more.
+MAPPING_VERSION = 2
+
+# "Traktor.app" in older versions, "Traktor Pro 4.app" today.
+TRAKTOR_PROCESS = r"/Traktor[^/]*\.app/Contents/MacOS/Traktor"
+
 
 def _running(pattern: str) -> bool:
     """True if a process matching `pattern` is running (excluding this script)."""
@@ -26,7 +32,7 @@ def _running(pattern: str) -> bool:
 
 
 def traktor_running() -> bool:
-    return _running(r"/Traktor\.app/Contents/MacOS/Traktor")
+    return _running(TRAKTOR_PROCESS)
 
 
 def rekordbox_running() -> bool:
@@ -60,7 +66,7 @@ def setup_logging(log_file: Path, verbose: bool) -> None:
 
 def fingerprint(cfg: Config) -> str:
     """Cheap change detector: size and mtime of the rekordbox files."""
-    digest = hashlib.sha256()
+    digest = hashlib.sha256(f"mapping {MAPPING_VERSION}".encode())
     if cfg.rekordbox_xml:
         if cfg.rekordbox_xml.exists():
             stat = cfg.rekordbox_xml.stat()

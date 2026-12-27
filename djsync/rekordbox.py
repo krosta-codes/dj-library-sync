@@ -15,8 +15,16 @@ from pyrekordbox import AnlzFile, Rekordbox6Database
 
 log = logging.getLogger("djsync")
 
-# rekordbox DjmdCue.Kind: 0 = memory cue, 1..n = hot cue A, B, C ...
 HOTCUE_LETTERS = "ABCDEFGHIJKLMNOP"
+
+
+def hotcue_index(kind: int) -> int:
+    """rekordbox DjmdCue.Kind to a pad: 0 = A, 1 = B ... and -1 for a memory cue.
+
+    rekordbox never uses Kind 4: A-C are 1-3, D-H are 5-9. Checked against the
+    pad numbers in rekordbox's own XML export.
+    """
+    return kind - 1 if kind <= 4 else kind - 2
 
 
 @dataclass
@@ -141,17 +149,18 @@ class RekordboxSnapshot:
             out = float(raw.OutMsec or 0)
             length = out - start if out > start else 0.0
 
-            if kind == 0:
+            index = hotcue_index(kind)
+            if index < 0:
                 hotcue, overflow = -1, False
                 default = "Memory"
-            elif kind <= 8:
-                hotcue, overflow = kind - 1, False
-                default = HOTCUE_LETTERS[kind - 1]
+            elif index < 8:
+                hotcue, overflow = index, False
+                default = HOTCUE_LETTERS[index]
             else:
                 # rekordbox slots I..P have no Traktor equivalent. Keep the
                 # position as a plain cue rather than dropping it.
                 hotcue, overflow = -1, True
-                letter = HOTCUE_LETTERS[kind - 1] if kind <= len(HOTCUE_LETTERS) else str(kind)
+                letter = HOTCUE_LETTERS[index] if index < len(HOTCUE_LETTERS) else str(index + 1)
                 default = f"{letter} (no Traktor slot)"
 
             name = (raw.Comment or "").strip() or default

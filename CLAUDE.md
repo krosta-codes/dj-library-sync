@@ -29,7 +29,7 @@ No `Class:` line in the README yet (Jurek classifies).
 - Energy: runs when rekordbox quits plus a 30 minute fallback; skips when the fingerprint is unchanged.
 
 - XML source: stops when over half of the files are missing, otherwise wrong paths would empty the Traktor playlists.
-- Hot cue numbers differ: the XML counts A-H as 0-7, `master.db` `Kind` skips 4 (A-C = 1-3, D-H = 5-9). `rekordbox.py` does not handle the gap yet, so D-H land one pad too far right.
+- Hot cue numbers differ: the XML counts A-H as 0-7, `master.db` `Kind` skips 4 (A-C = 1-3, D-H = 5-9). `hotcue_index` handles the gap. Raise `MAPPING_VERSION` in `cli.py` when a fix changes what gets written.
 
 ## Verify
 
