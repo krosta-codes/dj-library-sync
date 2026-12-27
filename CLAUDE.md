@@ -27,9 +27,11 @@ No `Class:` line in the README yet (Jurek classifies).
 - Running `djsync` for real touches the live Traktor collection: use `--dry-run` for tests.
 - Energy: runs when rekordbox quits plus a 30 minute fallback; skips when the fingerprint is unchanged.
 
+- `master.db` hot cue `Kind` skips 4 (A-C = 1-3, D-H = 5-9), `hotcue_index` handles the gap. Raise `MAPPING_VERSION` in `cli.py` when a fix changes what gets written.
+
 ## Verify
 
-No tests: verify by `~/Projects/apps/dj-library-sync/bin/djsync --dry-run` and `djsync status` (writes nothing; needs rekordbox and Traktor closed). Offline syntax check:
+Unit tests: `.venv/bin/python -m unittest discover -s tests`. Live check: `~/Projects/apps/dj-library-sync/bin/djsync --dry-run` and `djsync status` (writes nothing; needs rekordbox and Traktor closed). Offline syntax check:
 
 ```
 python3 -I -c "import ast,glob; [ast.parse(open(f).read()) for f in glob.glob('djsync/*.py')]"
