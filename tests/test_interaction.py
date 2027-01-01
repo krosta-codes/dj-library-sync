@@ -50,6 +50,25 @@ class Command(Sync):
     test_unmapped_export_writes_nothing = None
     test_broken_export_writes_nothing = None
 
+    def test_unchanged_runs_keep_older_backups(self):
+        xml = self.good_export()
+        older = self.backup()
+        self.cfg.backups = 2
+        self.assertEqual(self.out("--xml", xml)[0], 0)
+        first = self.nml.read_bytes()
+        before = self.nml.stat().st_mtime_ns
+        for _ in range(3):
+            code, text = self.out("--xml", xml, "--force")
+            self.assertEqual(code, 0)
+            self.assertIn("Nothing changed", text)
+        self.assertEqual((self.nml.read_bytes(), self.nml.stat().st_mtime_ns), (first, before))
+        self.assertEqual(list(self.cfg.backup_dir.glob("collection-*.nml")), [older])
+        self.assertEqual(list(self.dir.glob("*.djsync-tmp")), [])
+        # a real change is still backed up
+        self.nml.write_bytes(NML)
+        self.assertEqual(self.out("--xml", xml, "--force")[0], 0)
+        self.assertIn(NML, [p.read_bytes() for p in self.cfg.backup_dir.glob("collection-*.nml")])
+
     def test_restore_can_be_undone(self):
         self.nml.write_bytes(NML)
         self.backup()

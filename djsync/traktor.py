@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import filecmp
 import os
 import re
 import shutil
@@ -522,9 +523,17 @@ class TraktorCollection:
         report.playlists += 1
         return node
 
-    def save(self, backup_dir: Path, keep: int) -> Path | None:
+    def save(self, backup_dir: Path, keep: int) -> tuple[bool, Path | None]:
+        """Write the collection. Returns (changed, backup). An identical file is left alone and
+        gets no backup, so unchanged runs never push older backups out of the `keep` newest."""
+        ET.indent(self.root, space="")
+        tmp = self.path.with_suffix(".nml.djsync-tmp")
+        self.tree.write(tmp, encoding="UTF-8", xml_declaration=True)
         backup = None
         if self.path.exists():
+            if filecmp.cmp(tmp, self.path, shallow=False):
+                tmp.unlink()
+                return False, None
             backup_dir.mkdir(parents=True, exist_ok=True)
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             backup = backup_dir / f"collection-{stamp}.nml"
@@ -533,8 +542,5 @@ class TraktorCollection:
             for stale in old:
                 stale.unlink(missing_ok=True)
 
-        ET.indent(self.root, space="")
-        tmp = self.path.with_suffix(".nml.djsync-tmp")
-        self.tree.write(tmp, encoding="UTF-8", xml_declaration=True)
         os.replace(tmp, self.path)
-        return backup
+        return True, backup

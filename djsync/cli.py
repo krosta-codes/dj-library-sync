@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import filecmp
 import hashlib
 import json
 import logging
@@ -205,10 +204,9 @@ def run_sync(args: argparse.Namespace, cfg: Config) -> int:
                  "Quit Traktor and sync again.")
         return 0
 
-    backup = collection.save(cfg.backup_dir, cfg.backups)
-    args.written = True
-    if backup and filecmp.cmp(backup, cfg.traktor_nml, shallow=False):
-        log.info("Nothing changed: %s is the same as before.", cfg.traktor_nml)
+    args.written, backup = collection.save(cfg.backup_dir, cfg.backups)
+    if not args.written:
+        log.info("Nothing changed: %s is the same as before, no backup needed.", cfg.traktor_nml)
     else:
         log.info("Wrote %s", cfg.traktor_nml)
     if backup:

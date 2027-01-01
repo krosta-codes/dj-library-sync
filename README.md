@@ -179,7 +179,7 @@ djsync/cli.py         commands, safety guards, logging
 djsync/update.py      daily release check, djsync update
 VERSION               current version
 config.toml           settings
-backups/              rolling collection.nml backups
+backups/              rolling collection.nml backups (only when the file changes)
 logs/djsync.log       every run
 state.json            fingerprint of the last synced library
 ```
