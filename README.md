@@ -38,12 +38,17 @@ The installer creates a virtualenv, installs [pyrekordbox](https://github.com/dy
 djsync                 # sync (skips if nothing changed)
 djsync --dry-run       # report what would change, write nothing
 djsync status          # paths, pending changes, last run, backup count
-djsync restore         # roll back to the newest backup
+djsync restore         # roll back to the newest backup (prints how to undo it)
+djsync restore --dry-run   # show which file would replace what
 djsync restore --file backups/collection-20260920-152549.nml
 djsync update          # pull the latest version
 ```
 
-With the agent installed you never run it by hand.
+With the agent installed you never run it by hand. If a background run fails, you get one notification until the cause changes or a run works again.
+
+Exit codes: `0` done, unchanged or skipped because an app is open; `1` failed, or restore refused; `2` something is missing or the arguments are wrong; `130` stopped with Ctrl-C.
+
+There is no screen, so the rules of the app standard for pages, selection, motion and the menu bar do not apply.
 
 ## rekordbox 5, or an export from another computer
 

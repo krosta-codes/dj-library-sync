@@ -110,16 +110,33 @@ def run_update() -> int:
         print(f"djsync {before} is the latest version.")
         return 0
     if not (HOME / ".git").exists():
+        if not latest:
+            print("Could not check for a new release. ", end="")
         print(f"Not a git clone. Download the new version: https://github.com/{REPO}/releases")
         return 1
     steps = [
         ["git", "-C", str(HOME), "pull", "--ff-only", "--quiet"],
         [str(HOME / ".venv" / "bin" / "pip"), "install", "--quiet", "--upgrade", "pyrekordbox"],
     ]
-    for cmd in steps:
-        if subprocess.run(cmd).returncode != 0:
+    for number, cmd in enumerate(steps):
+        try:
+            ok = subprocess.run(cmd).returncode == 0
+        except OSError:
+            ok = False
+        if not ok:
             print("Update failed at: " + " ".join(cmd), file=sys.stderr)
+            print(f"Nothing changed, djsync is still {before}." if number == 0 else
+                  f"djsync is now {current_version()}, but pyrekordbox was not updated. "
+                  f"Run {HOME / 'install.sh'}", file=sys.stderr)
             return 1
     _save({**_load(), "checked": 0})
-    print(f"djsync updated: {before} -> {current_version()}")
-    return 0
+    after = current_version()
+    if after != before:
+        print(f"djsync updated: {before} -> {after}")
+        return 0
+    if latest:
+        print(f"Release {latest} is out, but this clone is still {before}. Check its branch: {HOME}",
+              file=sys.stderr)
+        return 1
+    print(f"djsync is still {before}. Could not check for a newer release.")
+    return 1
